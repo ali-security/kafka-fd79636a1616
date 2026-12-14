@@ -35,6 +35,8 @@ public final class MessageUtil {
 
     public static final int UNSIGNED_SHORT_MAX = 65535;
 
+    public static final int MAX_TAGGED_FIELD_COUNT = 10_000;
+
     /**
      * Copy a byte buffer into an array.  This will not affect the buffer's
      * position or mark.

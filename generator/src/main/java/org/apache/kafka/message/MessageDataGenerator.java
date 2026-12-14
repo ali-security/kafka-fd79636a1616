@@ -476,6 +476,26 @@ public final class MessageDataGenerator implements MessageClassGenerator {
         VersionConditional.forVersions(messageFlexibleVersions, curVersions).
             ifMember(curFlexibleVersions -> {
                 buffer.printf("int _numTaggedFields = _readable.readUnsignedVarint();%n");
+                buffer.printf("if (_numTaggedFields < 0) {%n");
+                buffer.incrementIndent();
+                buffer.printf("throw new RuntimeException(\"Invalid negative number of tagged fields \" + " +
+                        "_numTaggedFields);%n");
+                buffer.decrementIndent();
+                buffer.printf("}%n");
+                buffer.printf("if (_numTaggedFields > _readable.remaining()) {%n");
+                buffer.incrementIndent();
+                buffer.printf("throw new RuntimeException(\"Tried to read \" + _numTaggedFields + \" tagged " +
+                        "fields, but there are only \" + _readable.remaining() + \" bytes remaining.\");%n");
+                buffer.decrementIndent();
+                buffer.printf("}%n");
+                headerGenerator.addImport(MessageGenerator.MESSAGE_UTIL_CLASS);
+                buffer.printf("if (_numTaggedFields > MessageUtil.MAX_TAGGED_FIELD_COUNT) {%n");
+                buffer.incrementIndent();
+                buffer.printf("throw new RuntimeException(\"Tried to read \" + _numTaggedFields + \" tagged " +
+                        "fields, which exceeds the maximum allowed count of \" + " +
+                        "MessageUtil.MAX_TAGGED_FIELD_COUNT + \".\");%n");
+                buffer.decrementIndent();
+                buffer.printf("}%n");
                 buffer.printf("for (int _i = 0; _i < _numTaggedFields; _i++) {%n");
                 buffer.incrementIndent();
                 buffer.printf("int _tag = _readable.readUnsignedVarint();%n");

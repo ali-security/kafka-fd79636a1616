@@ -20,6 +20,8 @@ package org.apache.kafka.message;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import java.io.BufferedWriter;
+import java.io.StringWriter;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -53,6 +55,39 @@ public class MessageDataGeneratorTest {
     private void assertStringContains(String substring, String value) {
         assertTrue(value.contains(substring),
                    "Expected string to contain '" + substring + "', but it was " + value);
+    }
+
+    private String generateMessageSource(MessageSpec spec) throws Exception {
+        MessageDataGenerator generator = new MessageDataGenerator("org.apache.kafka.common.message");
+        generator.generate(spec);
+        StringWriter writer = new StringWriter();
+        try (BufferedWriter buffered = new BufferedWriter(writer)) {
+            generator.write(buffered);
+        }
+        return writer.toString();
+    }
+
+    private MessageSpec parseSpec(String... lines) throws Exception {
+        return MessageGenerator.JSON_SERDE.readValue(String.join("", Arrays.asList(lines)), MessageSpec.class);
+    }
+
+    @Test
+    public void testTaggedFieldCountIsBounded() throws Exception {
+        MessageSpec spec = parseSpec(
+                "{",
+                "  \"type\": \"request\", \"name\": \"TagBoundTest\", \"validVersions\": \"0-1\", \"flexibleVersions\": \"1+\",",
+                "  \"fields\": [",
+                "    { \"name\": \"Foo\", \"type\": \"int32\", \"versions\": \"1+\", \"taggedVersions\": \"1+\", \"tag\": 0, \"default\": \"0\" }",
+                "  ]",
+                "}");
+        String source = generateMessageSource(spec);
+        assertStringContains("if (_numTaggedFields < 0) {", source);
+        assertStringContains("if (_numTaggedFields > _readable.remaining()) {", source);
+        assertStringContains("Tried to read \" + _numTaggedFields + \" tagged fields, but there are only \" + " +
+                "_readable.remaining() + \" bytes remaining.", source);
+        assertStringContains("if (_numTaggedFields > MessageUtil.MAX_TAGGED_FIELD_COUNT) {", source);
+        assertStringContains("Tried to read \" + _numTaggedFields + \" tagged fields, which exceeds the maximum " +
+                "allowed count of \" + MessageUtil.MAX_TAGGED_FIELD_COUNT + \".\"", source);
     }
 
     @Test
