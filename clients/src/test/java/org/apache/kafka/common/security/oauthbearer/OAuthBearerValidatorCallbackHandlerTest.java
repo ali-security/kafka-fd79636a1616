@@ -23,6 +23,7 @@ import static org.apache.kafka.common.config.SaslConfigs.SASL_OAUTHBEARER_EXPECT
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.apache.kafka.common.config.internals.BrokerSecurityConfigs.ALLOWED_SASL_OAUTHBEARER_URLS_CONFIG;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -164,6 +165,7 @@ public class OAuthBearerValidatorCallbackHandlerTest extends OAuthBearerTest {
         String jwksJson = new JsonWebKeySet(jwk).toJson(JsonWebKey.OutputControlLevel.PUBLIC_ONLY);
         File tmpDir = createTempDir("access-token");
         String fileUrl = createTempFile(tmpDir, "jwks-", ".json", jwksJson).toURI().toString();
+        System.setProperty(ALLOWED_SASL_OAUTHBEARER_URLS_CONFIG, fileUrl);
         Map<String, Object> raw = new HashMap<>();
         raw.put(SaslConfigs.SASL_OAUTHBEARER_JWKS_ENDPOINT_URL, fileUrl);
         // expected.issuer intentionally omitted; expected.audience is set so the issuer check is the one that fails
@@ -180,6 +182,7 @@ public class OAuthBearerValidatorCallbackHandlerTest extends OAuthBearerTest {
             assertTrue(e.getMessage().contains(SASL_OAUTHBEARER_EXPECTED_ISSUER), e.getMessage());
         } finally {
             handler.close();
+            System.clearProperty(ALLOWED_SASL_OAUTHBEARER_URLS_CONFIG);
         }
     }
 
